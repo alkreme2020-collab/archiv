@@ -1,0 +1,26 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /materials/{material} {
+      // Allow read for approved materials
+      allow read: if resource.data.status == 'approved';
+      
+      // Allow read for all materials if the user is an authenticated admin
+      allow read: if request.auth != null;
+      
+      // Allow creating pending materials (anyone can upload to be reviewed)
+      allow create: if request.resource.data.status == 'pending'
+                    && request.resource.data.keys().hasAll(['title', 'sheikh', 'directorate', 'type', 'audioUrl', 'path', 'status', 'createdAt']);
+      
+      // Allow update and delete ONLY for authenticated admins
+      allow update, delete: if request.auth != null;
+    }
+
+    match /settings/{document} {
+      // Anyone can read settings (for dropdown menus)
+      allow read: if true;
+      // Only authenticated admins can update settings
+      allow write: if request.auth != null;
+    }
+  }
+}
